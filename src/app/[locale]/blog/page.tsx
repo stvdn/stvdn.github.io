@@ -1,4 +1,4 @@
-import { blogPosts } from "@/data/blog";
+import { getPosts } from "@/lib/posts";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getPortfolioData } from "@/data/portfolio";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -26,6 +26,7 @@ export default async function BlogPage({ params }: PageProps) {
   const typedLocale: Locale = locale;
   const dictionary = getDictionary(typedLocale);
   const portfolio = getPortfolioData(typedLocale);
+  const posts = getPosts(typedLocale);
 
   return (
     <>
@@ -47,8 +48,8 @@ export default async function BlogPage({ params }: PageProps) {
               <section>
                 <SectionHeading>{dictionary.blog.title}</SectionHeading>
                 <div>
-                  {blogPosts.length > 0 ? (
-                    blogPosts.map((post) => (
+                  {posts.length > 0 ? (
+                    posts.map((post) => (
                       <BlogCard
                         key={post.slug}
                         post={post}
