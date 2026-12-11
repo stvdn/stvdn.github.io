@@ -93,12 +93,72 @@ pnpm build      # export estático → ./out
 pnpm lint       # eslint
 ```
 
+## Escribir posts del blog
+
+Los posts son archivos MDX en el repo, un archivo por post y por idioma:
+
+```
+content/blog/en/<slug>.mdx
+content/blog/es/<slug>.mdx
+```
+
+El nombre del archivo es el slug de la URL (`/es/blog/<slug>`), y el mismo slug en ambas carpetas es el
+mismo post en dos idiomas. Mantén ambos idiomas sincronizados.
+
+Cada post empieza con un frontmatter:
+
+```mdx
+---
+title: "Scripts idempotentes de PowerShell en 3 ejemplos"
+date: "2026-12-11"          # AAAA-MM-DD, se usa para ordenar (más reciente primero)
+excerpt: "Una o dos frases para el índice del blog y la meta descripción."
+tags: ["PowerShell", "Automatización"]
+draft: true                 # true = oculto en el build de producción
+---
+```
+
+**Flujo de borradores.** Los posts con `draft: true` quedan fuera de `pnpm build`, así que nunca llegan
+al sitio publicado. Sí aparecen en `pnpm dev`, para que puedas revisarlos en
+<http://localhost:3000/es/blog>. Para probar un build de producción con los borradores incluidos, ejecuta
+`BLOG_INCLUDE_DRAFTS=1 pnpm build`. Para publicar, cambia a `draft: false`, haz commit y fusiona en
+`main`: hacer push a `main` despliega el sitio.
+
+**Componentes.** Además del Markdown normal (títulos, listas, enlaces, bloques de código con lenguaje,
+p. ej. ` ```powershell `), los posts pueden usar:
+
+- `<Callout>`: una nota discreta marcada con una línea a la izquierda.
+- `<Compare>`: dos fragmentos de código etiquetados Antes / Después, lado a lado en escritorio y apilados
+  en móvil. `before` y `after` son cadenas de JavaScript, así que usa un template literal para código de
+  varias líneas y escapa las barras invertidas (`\\`), las comillas invertidas y `${` dentro de él.
+  `lang` y `note` son opcionales.
+  MDX quita dos espacios iniciales de cada línea después de la primera, así que añade dos extra.
+
+```mdx
+<Compare
+  lang="powershell"
+  before={`New-Item -Path $target -ItemType Directory`}
+  after={`if (-not (Test-Path -Path $target)) {
+      New-Item -Path $target -ItemType Directory | Out-Null
+  }`}
+  note="La versión protegida se puede ejecutar dos veces sin problema."
+/>
+
+<Callout>
+  `-Force` sobrescribe archivos existentes, así que es mejor una comprobación explícita.
+</Callout>
+```
+
+El cargador está en `src/lib/posts.ts`, la página del post en `src/app/[locale]/blog/[slug]/page.tsx` y
+los componentes MDX en `src/components/mdx/`.
+
 ## Estructura del proyecto
 
 ```
 stvdn.github.io/
 ├─ .github/
 │  └─ workflows/deploy.yml       # CI: build → GitHub Pages
+├─ content/
+│  └─ blog/{en,es}/*.mdx         # posts del blog (MDX + frontmatter)
 ├─ src/
 │  ├─ app/
 │  │  ├─ page.tsx                # raíz → redirige a /<defaultLocale>
@@ -107,14 +167,18 @@ stvdn.github.io/
 │  │  └─ [locale]/
 │  │     ├─ layout.tsx           # html, body, fuentes, metadatos SEO
 │  │     ├─ page.tsx             # portafolio: experiencia, proyectos, skills, educación
-│  │     └─ blog/page.tsx        # índice del blog con estado vacío
+│  │     └─ blog/
+│  │        ├─ page.tsx          # índice del blog con estado vacío
+│  │        └─ [slug]/page.tsx   # página de cada post (estática, por idioma + slug)
 │  ├─ components/                # Header, Sidebar, ContactModal, MouseFollower, ...
+│  │  └─ mdx/                    # renderizador MDX + Compare, Callout, CodeBlock
 │  ├─ data/
 │  │  ├─ portfolio.ts            # router de locale para datos del portafolio
 │  │  ├─ portfolio.en.ts         # contenido del portafolio en inglés
 │  │  ├─ portfolio.es.ts        # contenido del portafolio en español
-│  │  ├─ portfolio.types.ts     # definiciones de tipos de contenido
-│  │  └─ blog.ts                # posts del blog (contenido + metadatos)
+│  │  └─ portfolio.types.ts     # definiciones de tipos de contenido
+│  ├─ lib/
+│  │  └─ posts.ts               # cargador del blog en build (frontmatter, borradores, orden)
 │  └─ i18n/
 │     ├─ config.ts              # locales: ["en", "es"], helpers
 │     ├─ dictionaries.ts        # tipo Dictionary + getDictionary()

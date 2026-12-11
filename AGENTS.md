@@ -152,8 +152,9 @@ Shared rules come from [agents-md-template](https://github.com/stvdn/agents-md-t
 - Import alias: `@/*` maps to `src/*`.
 - i18n (`en` / `es`): routes under `src/app/[locale]`, config in `src/i18n/config.ts`, UI strings in
   `src/i18n/dictionaries/{en,es}.ts`. Keep both locales in sync when changing copy.
-- Content: portfolio data in `src/data/portfolio.en.ts` / `portfolio.es.ts` (types in `portfolio.types.ts`),
-  blog posts in `src/data/blog.ts`. Components live in `src/components`.
+- Content: portfolio data in `src/data/portfolio.en.ts` / `portfolio.es.ts` (types in `portfolio.types.ts`).
+  Components live in `src/components`.
+- Blog: posts are MDX files in `content/blog/{en,es}/<slug>.mdx` (see README "Writing blog posts").
 - Contact form backend: Cloudflare Worker in `worker/` (pnpm workspace package `portfolio-contact-worker`, Wrangler, Resend).
   Run with `pnpm --filter portfolio-contact-worker dev`. Env: `.env.example` (site) and `worker/.dev.vars.example` (Worker secret);
   never commit `.env.local` or `worker/.dev.vars`.

@@ -93,12 +93,70 @@ pnpm build      # static export → ./out
 pnpm lint       # eslint
 ```
 
+## Writing blog posts
+
+Posts are MDX files in the repo, one file per post and locale:
+
+```
+content/blog/en/<slug>.mdx
+content/blog/es/<slug>.mdx
+```
+
+The file name is the URL slug (`/en/blog/<slug>`), and the same slug in both folders is the same post
+in two languages. Keep both locales in sync.
+
+Every post starts with frontmatter:
+
+```mdx
+---
+title: "Idempotent PowerShell scripts in 3 examples"
+date: "2026-12-11"          # YYYY-MM-DD, used for sorting (newest first)
+excerpt: "One or two sentences for the blog index and the meta description."
+tags: ["PowerShell", "Automation"]
+draft: true                 # true = hidden from the production build
+---
+```
+
+**Draft flow.** Posts with `draft: true` are left out of `pnpm build`, so they never reach the live site.
+They do show up in `pnpm dev`, so you can preview them at <http://localhost:3000/en/blog>. To check a
+production build with drafts included, run `BLOG_INCLUDE_DRAFTS=1 pnpm build`. To publish, set
+`draft: false`, commit, and merge to `main`: pushing to `main` deploys the site.
+
+**Components.** Besides regular Markdown (headings, lists, links, fenced code blocks with a language,
+e.g. ` ```powershell `), posts can use:
+
+- `<Callout>`: a quiet note set off by a left rule.
+- `<Compare>`: two code samples labeled Before / After, side by side on desktop and stacked on mobile.
+  `before` and `after` are JavaScript strings, so use a template literal for multi-line code and escape
+  backslashes (`\\`), backticks, and `${` inside it. `lang` and `note` are optional.
+  MDX strips two leading spaces from each line after the first, so indent those lines by two extra.
+
+```mdx
+<Compare
+  lang="powershell"
+  before={`New-Item -Path $target -ItemType Directory`}
+  after={`if (-not (Test-Path -Path $target)) {
+      New-Item -Path $target -ItemType Directory | Out-Null
+  }`}
+  note="The guarded version is safe to run twice."
+/>
+
+<Callout>
+  `-Force` overwrites existing files, so prefer an explicit check.
+</Callout>
+```
+
+The loader lives in `src/lib/posts.ts`, the post page in `src/app/[locale]/blog/[slug]/page.tsx`, and
+the MDX components in `src/components/mdx/`.
+
 ## Project Structure
 
 ```
 stvdn.github.io/
 ├─ .github/
 │  └─ workflows/deploy.yml       # CI: build → GitHub Pages
+├─ content/
+│  └─ blog/{en,es}/*.mdx         # blog posts (MDX + frontmatter)
 ├─ src/
 │  ├─ app/
 │  │  ├─ page.tsx                # root → redirects to /<defaultLocale>
@@ -107,14 +165,18 @@ stvdn.github.io/
 │  │  └─ [locale]/
 │  │     ├─ layout.tsx           # html, body, fonts, SEO metadata
 │  │     ├─ page.tsx             # portfolio: experience, projects, skills, education
-│  │     └─ blog/page.tsx        # blog index with empty state
+│  │     └─ blog/
+│  │        ├─ page.tsx          # blog index with empty state
+│  │        └─ [slug]/page.tsx   # blog post page (static, one per locale + slug)
 │  ├─ components/                # Header, Sidebar, ContactModal, MouseFollower, ...
+│  │  └─ mdx/                    # MDX renderer + Compare, Callout, CodeBlock
 │  ├─ data/
 │  │  ├─ portfolio.ts            # locale router for portfolio data
 │  │  ├─ portfolio.en.ts         # English portfolio content
 │  │  ├─ portfolio.es.ts        # Spanish portfolio content
-│  │  ├─ portfolio.types.ts     # content type definitions
-│  │  └─ blog.ts                # blog posts (content + metadata)
+│  │  └─ portfolio.types.ts     # content type definitions
+│  ├─ lib/
+│  │  └─ posts.ts               # build-time blog loader (frontmatter, drafts, sorting)
 │  └─ i18n/
 │     ├─ config.ts              # locales: ["en", "es"], helpers
 │     ├─ dictionaries.ts        # Dictionary type + getDictionary()
