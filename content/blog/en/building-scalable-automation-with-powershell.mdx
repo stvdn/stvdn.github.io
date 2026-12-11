@@ -1,0 +1,51 @@
+---
+title: "Building Scalable Automation with PowerShell"
+date: "2025-12-10"
+excerpt: "How I refactored a legacy migration engine into a tool-agnostic framework, reducing technical debt and enabling multi-source orchestrations."
+tags: ["PowerShell", "Automation", "Architecture"]
+draft: true
+---
+
+## The Problem
+
+Legacy migration engines are often tightly coupled to a single orchestrator. When the business needs to
+migrate from multiple sources, the result is a tangled web of scripts that nobody wants to touch. Sound
+familiar?
+
+At Redsis, we were sitting on 5,600+ business processes tied to a single platform. Every new migration
+meant copy-pasting scripts, hard-coding paths, and praying nothing broke. Technical debt was compounding
+fast, and onboarding a new developer took weeks.
+
+## The Approach
+
+I decided to step back and ask: *what if the migration engine didn't care which orchestrator was on the
+other side?* That one question led to a complete refactoring into a tool-agnostic framework built on
+PowerShell.
+
+The core idea was simple—abstract the migration steps into composable modules, each responsible for a
+single concern: source extraction, transformation, validation, and target loading. The orchestrator
+became just another plugin.
+
+### Key Design Decisions
+
+- **Module isolation** — Each migration step lives in its own .psm1 file with a strict interface contract.
+- **Configuration-driven routing** — A YAML manifest declares source, transforms, and target. No hardcoded paths.
+- **Idempotent execution** — Re-running a migration is safe; already-processed items are skipped automatically.
+
+## Results
+
+After rolling out the framework across three migration projects, the numbers spoke for themselves:
+
+- Code reusability increased by 70% — shared modules replaced duplicated scripts.
+- Onboarding time dropped from weeks to days.
+- Zero-downtime cutover became the default, not the dream scenario.
+
+## Lessons Learned
+
+The biggest takeaway: **abstraction is a tool, not a goal**. We didn't build the framework
+because abstraction is "better." We built it because the team was spending more time maintaining scripts
+than writing new features. The tool-agnostic approach earned its complexity budget by removing complexity
+elsewhere.
+
+If you're dealing with similar legacy drag, start by identifying the one interface that keeps changing
+underneath you. Abstract that first. Everything else follows.
