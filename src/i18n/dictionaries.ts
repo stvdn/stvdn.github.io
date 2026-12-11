@@ -36,7 +36,13 @@ export interface Dictionary {
   };
   footer: { contact: string };
   contact: ContactModalStrings;
-  blog: { title: string; emptyTitle: string; emptyBody: string; back: string };
+  blog: {
+    title: string;
+    emptyTitle: string;
+    emptyBody: string;
+    back: string;
+    compare: { before: string; after: string };
+  };
   language: { en: string; es: string };
 }
 
