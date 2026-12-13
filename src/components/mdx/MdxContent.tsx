@@ -44,7 +44,7 @@ export function MdxContent({ source, compareLabels }: MdxContentProps) {
       source={source}
       components={components}
       // Posts live in this repo, so JS expressions (e.g. multi-line <Compare> props) are allowed;
-      // blockDangerousJS still strips eval, Function, process, require, etc.
+      // blockDangerousJS is a best-effort denylist, not a sandbox: review outside posts as code.
       options={{ blockJS: false, blockDangerousJS: true }}
     />
   );

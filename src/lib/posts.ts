@@ -21,6 +21,17 @@ const CONTENT_DIR = path.join(process.cwd(), "content", "blog");
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+// gray-matter evals `---js` frontmatter by default. Posts only need YAML.
+function rejectJsFrontmatter(): never {
+  throw new Error("JavaScript frontmatter is not allowed in blog posts");
+}
+
+function isCalendarDate(value: string): boolean {
+  if (!DATE_PATTERN.test(value)) return false;
+  const parsed = new Date(value);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 function includeDrafts(): boolean {
   return (
     process.env.NODE_ENV === "development" ||
@@ -39,16 +50,14 @@ function readPost(locale: Locale, fileName: string): BlogPostWithSource {
     fail(file, "the file name must be a lowercase-kebab-case slug");
   }
 
-  const { data, content } = matter(fs.readFileSync(file, "utf8"));
-  // YAML parses an unquoted YYYY-MM-DD as a Date; normalize it back to a string.
-  const date =
-    data.date instanceof Date
-      ? data.date.toISOString().slice(0, 10)
-      : data.date;
+  const { data, content } = matter(fs.readFileSync(file, "utf8"), {
+    engines: { js: rejectJsFrontmatter, javascript: rejectJsFrontmatter },
+  });
 
   if (typeof data.title !== "string" || !data.title) fail(file, "missing title");
-  if (typeof date !== "string" || !DATE_PATTERN.test(date)) {
-    fail(file, "date must be YYYY-MM-DD");
+  // YAML turns an unquoted date into a Date and rolls 2026-02-30 over to March, so require quotes.
+  if (typeof data.date !== "string" || !isCalendarDate(data.date)) {
+    fail(file, 'date must be a real date in quotes, e.g. "2026-12-31"');
   }
   if (typeof data.excerpt !== "string") fail(file, "missing excerpt");
   if (
@@ -57,18 +66,19 @@ function readPost(locale: Locale, fileName: string): BlogPostWithSource {
   ) {
     fail(file, "tags must be a list of strings");
   }
-  if (data.draft !== undefined && typeof data.draft !== "boolean") {
-    fail(file, "draft must be true or false");
+  // Required, so a forgotten or misspelled flag fails the build instead of publishing the post.
+  if (typeof data.draft !== "boolean") {
+    fail(file, "draft must be set to true or false");
   }
 
   return {
     slug,
     locale,
     title: data.title,
-    date,
+    date: data.date,
     excerpt: data.excerpt,
     tags: data.tags ?? [],
-    draft: data.draft ?? false,
+    draft: data.draft,
     source: content,
   };
 }

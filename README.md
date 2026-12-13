@@ -119,8 +119,19 @@ draft: true                 # true = hidden from the production build
 
 **Draft flow.** Posts with `draft: true` are left out of `pnpm build`, so they never reach the live site.
 They do show up in `pnpm dev`, so you can preview them at <http://localhost:3000/en/blog>. To check a
-production build with drafts included, run `BLOG_INCLUDE_DRAFTS=1 pnpm build`. To publish, set
+production build with drafts included, run `BLOG_INCLUDE_DRAFTS=1 pnpm build`, or in PowerShell:
+
+```powershell
+$env:BLOG_INCLUDE_DRAFTS = "1"; pnpm build; Remove-Item Env:BLOG_INCLUDE_DRAFTS
+```
+
+To publish, set
 `draft: false`, commit, and merge to `main`: pushing to `main` deploys the site.
+
+`date` must be in quotes and `draft` is required; the build fails if either is missing or invalid.
+
+**Posts are code.** MDX can run JavaScript while the site builds, so review a post from someone else as
+code before you preview or merge it.
 
 **Components.** Besides regular Markdown (headings, lists, links, fenced code blocks with a language,
 e.g. ` ```powershell `), posts can use:

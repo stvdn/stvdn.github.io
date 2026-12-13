@@ -120,8 +120,19 @@ draft: true                 # true = oculto en el build de producción
 **Flujo de borradores.** Los posts con `draft: true` quedan fuera de `pnpm build`, así que nunca llegan
 al sitio publicado. Sí aparecen en `pnpm dev`, para que puedas revisarlos en
 <http://localhost:3000/es/blog>. Para probar un build de producción con los borradores incluidos, ejecuta
-`BLOG_INCLUDE_DRAFTS=1 pnpm build`. Para publicar, cambia a `draft: false`, haz commit y fusiona en
+`BLOG_INCLUDE_DRAFTS=1 pnpm build`, o en PowerShell:
+
+```powershell
+$env:BLOG_INCLUDE_DRAFTS = "1"; pnpm build; Remove-Item Env:BLOG_INCLUDE_DRAFTS
+```
+
+Para publicar, cambia a `draft: false`, haz commit y fusiona en
 `main`: hacer push a `main` despliega el sitio.
+
+`date` debe ir entre comillas y `draft` es obligatorio; el build falla si alguno falta o no es válido.
+
+**Los posts son código.** MDX puede ejecutar JavaScript durante el build, así que revisa el post de otra
+persona como código antes de previsualizarlo o fusionarlo.
 
 **Componentes.** Además del Markdown normal (títulos, listas, enlaces, bloques de código con lenguaje,
 p. ej. ` ```powershell `), los posts pueden usar:
