@@ -6,7 +6,7 @@ import { getPost, getPosts } from "@/lib/posts";
 import { formatPostDate } from "@/lib/format-date";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getPortfolioData } from "@/data/portfolio";
-import { isLocale, type Locale } from "@/i18n/config";
+import { isLocale, locales, type Locale } from "@/i18n/config";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { BlogTags } from "@/components/BlogTags";
@@ -40,6 +40,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${post.title} — ${portfolio.name}`,
     description: post.excerpt,
+    alternates: {
+      languages: Object.fromEntries(
+        locales
+          .filter((l) => getPost(l, slug))
+          .map((l) => [l, `/${l}/blog/${slug}`]),
+      ),
+    },
   };
 }
 
@@ -67,7 +74,6 @@ export default async function BlogPostPage({ params }: PageProps) {
       />
 
       <div className="portfolio-grid blog-grid">
-        <Sidebar portfolio={portfolio} />
         <MouseFollower>
           <main className="space-y-16">
             <article className="min-w-0">
@@ -98,6 +104,7 @@ export default async function BlogPostPage({ params }: PageProps) {
             <hr className="border-t border-gray-700" />
           </main>
         </MouseFollower>
+        <Sidebar portfolio={portfolio} />
       </div>
 
       <Footer

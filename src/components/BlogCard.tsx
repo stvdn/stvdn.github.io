@@ -18,10 +18,10 @@ export function BlogCard({ post, locale }: BlogCardProps) {
             {formatPostDate(post.date, locale)}
           </time>
         </div>
-        <h3 className="group relative inline-block text-lg font-bold text-white mb-2">
+        <h2 className="group relative inline-block text-lg font-bold text-white mb-2">
           {post.title}
           <span className="absolute -bottom-0.5 left-1/2 h-0.5 w-0 bg-white transition-all duration-300 group-hover:left-0 group-hover:w-full" />
-        </h3>
+        </h2>
         <p className="text-sm text-gray-400 leading-relaxed mb-4">
           {post.excerpt}
         </p>

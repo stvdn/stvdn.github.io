@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { getPosts } from "@/lib/posts";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getPortfolioData } from "@/data/portfolio";
@@ -8,6 +9,10 @@ import { BlogCard } from "@/components/BlogCard";
 import { Footer } from "@/components/Footer";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { MouseFollower } from "@/components/MouseFollower";
+
+export const metadata: Metadata = {
+  alternates: { languages: { en: "/en/blog", es: "/es/blog" } },
+};
 
 export function generateStaticParams() {
   return [{ locale: "en" }, { locale: "es" }];
@@ -41,7 +46,6 @@ export default async function BlogPage({ params }: PageProps) {
       />
 
       <div className="portfolio-grid blog-grid">
-        <Sidebar portfolio={portfolio} />
         <MouseFollower>
           <main className="space-y-16">
             <ScrollReveal>
@@ -73,6 +77,7 @@ export default async function BlogPage({ params }: PageProps) {
             <hr className="border-t border-gray-700" />
           </main>
         </MouseFollower>
+        <Sidebar portfolio={portfolio} />
       </div>
 
       <Footer
