@@ -285,6 +285,7 @@ html { scroll-behavior: smooth; }
 body { scrollbar-color: #555 #000; }
 
 .site-header { margin-bottom: clamp(5rem, 10vw, 9rem); }
+.site-header-compact { margin-bottom: clamp(3rem, 6vw, 5rem); }
 .header-nav-row { display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
 .header-wordmark { display: inline-flex; align-items: center; min-height: 2rem; color: #fff; font-size: 1.125rem; font-weight: 600; letter-spacing: -.035em; line-height: 1; text-decoration: none; }
 .header-wordmark span { color: #8a8a8a; }
@@ -381,12 +382,14 @@ body { scrollbar-color: #555 #000; }
   .header-intro { grid-template-columns: minmax(0, 1fr) 13rem; gap: 1.5rem; }
   .portfolio-grid { grid-template-columns: minmax(0, 1fr); gap: 5rem; }
   .portfolio-aside { position: static; }
+  .blog-grid .portfolio-aside { order: 1; }
   .portfolio-bio { max-width: 65ch; }
   .contact-list { margin-top: 2rem; }
 }
 
 @media (max-width: 600px) {
   .site-header { margin-bottom: 5rem; }
+  .site-header-compact { margin-bottom: 3rem; }
   .header-nav-row { align-items: flex-start; }
   .header-wordmark { padding-top: .1rem; }
   .header-nav { max-width: 17rem; gap: .75rem 1rem; }

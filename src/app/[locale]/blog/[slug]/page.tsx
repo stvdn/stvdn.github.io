@@ -8,7 +8,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { getPortfolioData } from "@/data/portfolio";
 import { isLocale, type Locale } from "@/i18n/config";
 import { Header } from "@/components/Header";
-import { BlogSidebar } from "@/components/BlogSidebar";
+import { Sidebar } from "@/components/Sidebar";
 import { BlogTags } from "@/components/BlogTags";
 import { Footer } from "@/components/Footer";
 import { MouseFollower } from "@/components/MouseFollower";
@@ -63,10 +63,11 @@ export default async function BlogPostPage({ params }: PageProps) {
         dictionary={dictionary}
         navLink={{ href: `/${typedLocale}`, label: dictionary.nav.about }}
         showLanguageSwitcher={false}
+        showIntro={false}
       />
 
-      <div className="grid grid-cols-1 gap-12 md:grid-cols-[30%_1fr]">
-        <BlogSidebar portfolio={portfolio} />
+      <div className="portfolio-grid blog-grid">
+        <Sidebar portfolio={portfolio} />
         <MouseFollower>
           <main className="space-y-16">
             <article className="min-w-0">

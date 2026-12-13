@@ -3,8 +3,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { getPortfolioData } from "@/data/portfolio";
 import { isLocale, type Locale } from "@/i18n/config";
 import { Header } from "@/components/Header";
-import { BlogSidebar } from "@/components/BlogSidebar";
-import { SectionHeading } from "@/components/SectionHeading";
+import { Sidebar } from "@/components/Sidebar";
 import { BlogCard } from "@/components/BlogCard";
 import { Footer } from "@/components/Footer";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -38,15 +37,16 @@ export default async function BlogPage({ params }: PageProps) {
         dictionary={dictionary}
         navLink={{ href: `/${typedLocale}`, label: dictionary.nav.about }}
         showLanguageSwitcher={false}
+        showIntro={false}
       />
 
-      <div className="grid grid-cols-1 gap-12 md:grid-cols-[30%_1fr]">
-        <BlogSidebar portfolio={portfolio} />
+      <div className="portfolio-grid blog-grid">
+        <Sidebar portfolio={portfolio} />
         <MouseFollower>
           <main className="space-y-16">
             <ScrollReveal>
               <section>
-                <SectionHeading>{dictionary.blog.title}</SectionHeading>
+                <h1 className="section-heading">{dictionary.blog.title}</h1>
                 <div>
                   {posts.length > 0 ? (
                     posts.map((post) => (
