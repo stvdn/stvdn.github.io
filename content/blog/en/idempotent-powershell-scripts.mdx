@@ -63,19 +63,19 @@ anything when there's nothing to do.
 of a CSV to an API that creates a record. Sending the same row twice creates a duplicate, and the script
 has no cheap way to ask the API "did I already send this?".
 
-The fix is to keep a ledger: a JSON file with the IDs that were already processed.
+The fix is to keep a ledger: a text file with the IDs that were already processed, one per line.
 
 ```powershell
 [CmdletBinding()]
 param()
 
-$ledgerPath = Join-Path -Path $PSScriptRoot -ChildPath "processed.json"
+$ledgerPath = Join-Path -Path $PSScriptRoot -ChildPath "processed.txt"
 $itemsPath = Join-Path -Path $PSScriptRoot -ChildPath "items.csv"
 
 # Load the IDs that earlier runs already processed.
 $processed = @{}
 if (Test-Path -Path $ledgerPath -PathType Leaf) {
-    foreach ($id in (Get-Content -Path $ledgerPath -Raw | ConvertFrom-Json)) {
+    foreach ($id in (Get-Content -Path $ledgerPath -ErrorAction Stop)) {
         $processed[$id] = $true
     }
 }
@@ -92,8 +92,7 @@ foreach ($item in Import-Csv -Path $itemsPath) {
 
     # Record the item only after the work succeeded.
     $processed[$item.Id] = $true
-    ConvertTo-Json -InputObject @($processed.Keys) |
-        Set-Content -Path $ledgerPath -Encoding utf8
+    Add-Content -Path $ledgerPath -Value $item.Id -Encoding utf8 -ErrorAction Stop
 }
 ```
 
@@ -103,7 +102,8 @@ foreach ($item in Import-Csv -Path $itemsPath) {
   500, the next run starts at item 500 instead of item 1.
 - `-ErrorAction Stop` turns a failed request into a terminating error, so a failed item is never written
   to the ledger and gets retried next time.
-- `ConvertTo-Json -InputObject @(...)` always writes a JSON array, even with a single ID.
+- `Add-Content` only appends a line. Rewriting the whole file for every item would risk losing the entire
+  ledger if the script died in the middle of a write.
 - There is still a small window: if the script dies after the request but before the ledger is saved,
   that one item is sent again. When the target supports an idempotency key or an upsert, use it as well.
 
