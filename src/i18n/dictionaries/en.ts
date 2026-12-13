@@ -43,6 +43,7 @@ export const dictionary: Dictionary = {
     emptyBody:
       "I'm working on some pieces about automation, AI agents, and building for production. Check back soon.",
     back: "Back to Blog",
+    compare: { before: "Before", after: "After" },
   },
   language: {
     en: "EN",

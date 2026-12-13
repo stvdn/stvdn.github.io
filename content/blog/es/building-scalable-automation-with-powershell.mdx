@@ -1,0 +1,51 @@
+---
+title: "Automatización escalable con PowerShell"
+date: "2025-12-10"
+excerpt: "Cómo refactoricé un motor de migración heredado en un framework agnóstico de la herramienta, reduciendo la deuda técnica y habilitando orquestaciones con múltiples orígenes."
+tags: ["PowerShell", "Automatización", "Arquitectura"]
+draft: true
+---
+
+## El problema
+
+Los motores de migración heredados suelen estar fuertemente acoplados a un único orquestador. Cuando el
+negocio necesita migrar desde varios orígenes, el resultado es una maraña de scripts que nadie quiere tocar.
+¿Te suena?
+
+En Redsis teníamos más de 5.600 procesos de negocio atados a una sola plataforma. Cada nueva migración
+significaba copiar y pegar scripts, escribir rutas a mano y rezar para que nada se rompiera. La deuda
+técnica crecía rápido, y la incorporación de un nuevo desarrollador tomaba semanas.
+
+## El enfoque
+
+Decidí dar un paso atrás y preguntarme: *¿y si al motor de migración no le importara qué orquestador hay
+del otro lado?* Esa sola pregunta llevó a una refactorización completa hacia un framework agnóstico de la
+herramienta, construido sobre PowerShell.
+
+La idea central era simple: abstraer los pasos de la migración en módulos componibles, cada uno responsable
+de una sola tarea: extracción del origen, transformación, validación y carga en el destino. El orquestador
+pasó a ser un plugin más.
+
+### Decisiones de diseño clave
+
+- **Aislamiento de módulos** — Cada paso de la migración vive en su propio archivo .psm1 con un contrato de interfaz estricto.
+- **Enrutamiento por configuración** — Un manifiesto YAML declara el origen, las transformaciones y el destino. Sin rutas escritas a mano.
+- **Ejecución idempotente** — Volver a ejecutar una migración es seguro; los elementos ya procesados se omiten automáticamente.
+
+## Resultados
+
+Después de implantar el framework en tres proyectos de migración, los números hablaron por sí solos:
+
+- La reutilización de código aumentó un 70 %: los módulos compartidos reemplazaron a los scripts duplicados.
+- El tiempo de incorporación bajó de semanas a días.
+- El corte sin tiempo de inactividad pasó a ser lo normal, no el escenario soñado.
+
+## Lecciones aprendidas
+
+La lección más importante: **la abstracción es una herramienta, no un objetivo**. No construimos el
+framework porque la abstracción sea "mejor". Lo construimos porque el equipo pasaba más tiempo manteniendo
+scripts que escribiendo funcionalidades nuevas. El enfoque agnóstico se ganó su presupuesto de complejidad
+eliminando complejidad en otras partes.
+
+Si te enfrentas a un lastre heredado parecido, empieza por identificar la única interfaz que no deja de
+cambiar debajo de ti. Abstrae esa primero. Todo lo demás viene después.

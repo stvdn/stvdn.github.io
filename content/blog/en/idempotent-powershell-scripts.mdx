@@ -1,0 +1,121 @@
+---
+title: "Idempotent PowerShell scripts in 3 examples"
+date: "2026-12-11"
+excerpt: "A migration script will be run more than once. Three small PowerShell examples that make the second run as safe as the first."
+tags: ["PowerShell", "Automation", "Migrations"]
+draft: true
+---
+
+A migration script almost never runs exactly once. It fails halfway because a server is down, someone
+re-runs it to be sure, or a scheduler retries it after a timeout. If the second run breaks things or
+does the same work twice, every failure turns into manual cleanup.
+
+A script is **idempotent** when running it again leaves the system in the same state as running it once.
+Here are three small examples of getting there, from the most common mistake to a pattern that scales
+to thousands of items.
+
+## Example 1: the naive step
+
+**The problem.** The first step of a migration creates an output folder:
+
+```powershell
+$target = Join-Path -Path $PSScriptRoot -ChildPath "output"
+New-Item -Path $target -ItemType Directory
+```
+
+**What to notice.** The script describes an *action* ("create the folder") instead of a *state* ("the
+folder exists"). The action only makes sense the first time.
+
+**The result.** The first run works. The second run reports an error like
+`An item with the specified name ...\output already exists.` Depending on `$ErrorActionPreference`, the
+script either stops there or carries on with an error in the log. Neither is what you want from a re-run.
+
+## Example 2: guard the step
+
+**The problem.** We want the folder to exist after the step, whether or not it was there before.
+
+<Compare
+  lang="powershell"
+  before={`$target = Join-Path -Path $PSScriptRoot -ChildPath "output"
+  New-Item -Path $target -ItemType Directory`}
+  after={`$target = Join-Path -Path $PSScriptRoot -ChildPath "output"
+  if (-not (Test-Path -Path $target -PathType Container)) {
+      New-Item -Path $target -ItemType Directory | Out-Null
+  }`}
+  note="Same goal, but the guarded version checks the current state before acting."
+/>
+
+**What to notice.** `Test-Path` checks the state first, and `-PathType Container` makes sure a *file*
+named `output` doesn't count as the folder. `Out-Null` keeps the output quiet, so a re-run doesn't print
+anything when there's nothing to do.
+
+<Callout>
+  `New-Item -Force` looks like a shortcut here, and for a directory it does return the existing folder
+  without an error. For a file, though, `-Force` replaces the existing file with an empty one. An explicit
+  `Test-Path` guard makes the intent clear for both.
+</Callout>
+
+**The result.** The first run creates the folder. Every later run sees it and moves on.
+
+## Example 3: a ledger of processed items
+
+**The problem.** Some steps can't be checked with a simple `Test-Path`. Say the migration sends each row
+of a CSV to an API that creates a record. Sending the same row twice creates a duplicate, and the script
+has no cheap way to ask the API "did I already send this?".
+
+The fix is to keep a ledger: a text file with the IDs that were already processed, one per line.
+
+```powershell
+[CmdletBinding()]
+param()
+
+$ledgerPath = Join-Path -Path $PSScriptRoot -ChildPath "processed.txt"
+$itemsPath = Join-Path -Path $PSScriptRoot -ChildPath "items.csv"
+
+# Load the IDs that earlier runs already processed.
+$processed = @{}
+if (Test-Path -Path $ledgerPath -PathType Leaf) {
+    foreach ($id in (Get-Content -Path $ledgerPath -ErrorAction Stop)) {
+        $processed[$id] = $true
+    }
+}
+
+foreach ($item in Import-Csv -Path $itemsPath) {
+    if ($processed.ContainsKey($item.Id)) {
+        Write-Verbose "Skipping $($item.Id): already processed"
+        continue
+    }
+
+    $body = $item | ConvertTo-Json
+    Invoke-RestMethod -Method Post -Uri "https://api.example.com/records" `
+        -Body $body -ContentType "application/json" -ErrorAction Stop | Out-Null
+
+    # Record the item only after the work succeeded.
+    $processed[$item.Id] = $true
+    Add-Content -Path $ledgerPath -Value $item.Id -Encoding utf8 -ErrorAction Stop
+}
+```
+
+**What to notice.**
+
+- The ledger is written **after** each item succeeds, not once at the end. If the script dies on item
+  500, the next run starts at item 500 instead of item 1.
+- `-ErrorAction Stop` turns a failed request into a terminating error, so a failed item is never written
+  to the ledger and gets retried next time.
+- `Add-Content` only appends a line. Rewriting the whole file for every item would risk losing the entire
+  ledger if the script died in the middle of a write.
+- There is still a small window: if the script dies after the request but before the ledger is saved,
+  that one item is sent again. When the target supports an idempotency key or an upsert, use it as well.
+
+**The result.** Re-running the script skips everything already done and only processes what's left.
+Run it with `-Verbose` to see the skipped items.
+
+## Takeaway
+
+Write each step as "make sure this is true" instead of "do this":
+
+1. Check the current state before you change it.
+2. When the state can't be checked directly, record what you've done and check the record.
+3. Save progress as you go, so a failure costs one item, not the whole run.
+
+Then re-running a migration stops being a risk and becomes the normal way to recover from a failure.
