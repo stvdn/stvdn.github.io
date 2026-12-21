@@ -7,7 +7,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { JobEntry } from "@/components/JobEntry";
 import { ProjectEntry } from "@/components/ProjectEntry";
 import { Footer } from "@/components/Footer";
-import { TechStackMarquee } from "@/components/TechStackMarquee";
+import { TechStackList } from "@/components/TechStackList";
 import { techStack } from "@/data/tech-stack";
 import { MouseFollower } from "@/components/MouseFollower";
 
@@ -101,7 +101,7 @@ export default async function HomePage({ params }: PageProps) {
             <div className="closing-grid">
               <section className="portfolio-section">
                 <SectionHeading>{dictionary.sections.techStack}</SectionHeading>
-                <TechStackMarquee technologies={techStack} />
+                <TechStackList technologies={techStack} />
               </section>
               <section className="portfolio-section">
                 <SectionHeading>{dictionary.sections.certifications}</SectionHeading>
