@@ -90,7 +90,7 @@ Contact rows use full-width fine borders and spacious targets. The modal uses da
 
 ### Star Pointer
 
-A small white four-point star follows the mouse within the header and main content. Sparse trailing stars drift and fade quickly. Hide the effect for reduced motion and touch input.
+A small white four-point star follows the mouse within the header and footer. Keep it out of reading areas such as the main content, where it competes with the text. Sparse trailing stars drift and fade quickly. Hide the effect for reduced motion and touch input.
 
 ## Do's and Don'ts
 

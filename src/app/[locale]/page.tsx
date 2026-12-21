@@ -9,7 +9,6 @@ import { ProjectEntry } from "@/components/ProjectEntry";
 import { Footer } from "@/components/Footer";
 import { TechStackList } from "@/components/TechStackList";
 import { techStack } from "@/data/tech-stack";
-import { MouseFollower } from "@/components/MouseFollower";
 
 export function generateStaticParams() {
   return [{ locale: "en" }, { locale: "es" }];
@@ -44,7 +43,6 @@ export default async function HomePage({ params }: PageProps) {
 
       <div className="portfolio-grid">
         <Sidebar portfolio={portfolio} />
-        <MouseFollower>
           <main className="portfolio-main">
             <section id="projects" className="portfolio-section scroll-mt-8">
               <SectionHeading>{dictionary.sections.projects}</SectionHeading>
@@ -113,7 +111,6 @@ export default async function HomePage({ params }: PageProps) {
               </section>
             </div>
           </main>
-        </MouseFollower>
       </div>
 
       <Footer
