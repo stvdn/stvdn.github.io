@@ -15,8 +15,10 @@ const START_DELAY = 400;
  */
 export function TypingRole({ roles, active }: { roles: string[]; active: boolean }) {
   const rolesKey = roles.join("\n");
-  const [current, setCurrent] = useState({ index: 0, count: Array.from(roles[0]).length, done: true });
+  // Start empty on the first role to type; the line stays hidden until `active`.
+  const [current, setCurrent] = useState({ index: roles.length > 1 ? 1 : 0, count: 0, done: false });
   const reduceMotion = useReducedMotion();
+  const shown = reduceMotion ? { index: 0, count: Array.from(roles[0]).length, done: true } : current;
   const roleRef = useRef<HTMLParagraphElement>(null);
   const longestRole = roles.reduce((longest, role) => role.length > longest.length ? role : longest, "");
 
@@ -24,12 +26,7 @@ export function TypingRole({ roles, active }: { roles: string[]; active: boolean
     const characters = rolesKey.split("\n").map((role) => Array.from(role));
     const settled = { index: 0, count: characters[0].length, done: true };
 
-    if (!active) return;
-
-    if (reduceMotion) {
-      setCurrent(settled);
-      return;
-    }
+    if (!active || reduceMotion) return;
 
     // Alternatives first, main role last, so the sequence ends on it.
     const order = [...characters.keys()].slice(1).concat(0);
@@ -77,8 +74,6 @@ export function TypingRole({ roles, active }: { roles: string[]; active: boolean
       }
     };
 
-    setCurrent({ index: order[0], count: 0, done: false });
-
     const observer = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
       updateActivity();
@@ -100,8 +95,8 @@ export function TypingRole({ roles, active }: { roles: string[]; active: boolean
       <span className="header-role-rule" aria-hidden="true" />
       <span className="header-role-copy" aria-hidden="true">
         <span className="header-role-measure">{longestRole}</span>
-        <span className={`header-role-live${current.done ? "" : " is-active"}`}>
-          {Array.from(roles[current.index]).slice(0, current.count).join("")}
+        <span className={`header-role-live${shown.done ? "" : " is-active"}`}>
+          {Array.from(roles[shown.index]).slice(0, shown.count).join("")}
         </span>
       </span>
     </p>
