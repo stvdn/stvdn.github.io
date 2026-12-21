@@ -224,7 +224,12 @@ body { scrollbar-color: #555 #000; }
 .header-workstation-frame { stroke: #929292; stroke-width: 2; }
 .header-workstation-detail { stroke: #3b3b3b; stroke-width: 2; }
 .header-workstation-code { stroke: #fff; stroke-width: 3; }
+/* The prompt and code lines draw in while the name types. A "1 2" dash with
+   a 1.01 offset keeps round caps from leaving a dot before the line starts. */
+.header-workstation-draw { stroke-dasharray: 1 2; animation: header-workstation-draw .45s cubic-bezier(.65,0,.35,1) .45s both; }
+.header-workstation-lines { animation-duration: .9s; animation-delay: .75s; animation-timing-function: linear; }
 @keyframes header-caret-blink { 50% { opacity: 0; } }
+@keyframes header-workstation-draw { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
 @keyframes header-role-in { to { opacity: 1; } }
 @keyframes header-workstation-in { to { opacity: 1; } }
 
@@ -314,5 +319,6 @@ body { scrollbar-color: #555 #000; }
   .header-name-live::after { display: none !important; }
   .header-role-live::after { display: none !important; }
   .header-role, .header-workstation { opacity: 1; animation: none !important; }
+  .header-workstation-draw { animation: none !important; }
 }
 @media (hover: none) { .cursor-star, .cursor-spark { display: none; } }

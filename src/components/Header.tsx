@@ -45,8 +45,8 @@ export function Header({ name, role, roleAlternatives, locale, dictionary, navLi
               <circle className="header-workstation-detail" cx="45" cy="49" r="2" />
               <circle className="header-workstation-detail" cx="56" cy="49" r="2" />
               <circle className="header-workstation-detail" cx="67" cy="49" r="2" />
-              <path className="header-workstation-code" d="m62 94 9 8-9 8m19 0h18" />
-              <path className="header-workstation-detail" d="M62 130h61m10 0h31M62 150h25m10 0h89M62 170h48m10 0h28" />
+              <path className="header-workstation-code header-workstation-draw" pathLength="1" d="m62 94 9 8-9 8m19 0h18" />
+              <path className="header-workstation-detail header-workstation-draw header-workstation-lines" pathLength="1" d="M62 130h61m10 0h31M62 150h25m10 0h89M62 170h48m10 0h28" />
               <path className="header-workstation-frame" d="M47 263h226l17 29H30l17-29Z" />
               <path className="header-workstation-detail" d="M51 273h218M43 283h234m-207-20-4 29m43-29-2 29m43-29v29m44-29 2 29m41-29 5 29" />
             </svg>
