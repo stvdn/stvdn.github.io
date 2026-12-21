@@ -3,6 +3,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 
+const CHARACTER_DELAY = 70;
+
 export function TypingName({ name, onComplete }: { name: string; onComplete: () => void }) {
   const lines = name.split(" ").map((part, index, parts) =>
     index === parts.length - 1 ? `${part}.` : part,
@@ -29,7 +31,7 @@ export function TypingName({ name, onComplete }: { name: string; onComplete: () 
       count += 1;
       setVisibleCount(count);
       if (count < total) {
-        timer = setTimeout(step, 190);
+        timer = setTimeout(step, CHARACTER_DELAY);
       } else {
         onComplete();
       }
@@ -38,7 +40,7 @@ export function TypingName({ name, onComplete }: { name: string; onComplete: () 
     const updateActivity = () => {
       clearTimeout(timer);
       if (count < total && inView && document.visibilityState === "visible") {
-        timer = setTimeout(step, count === 0 ? 250 : 190);
+        timer = setTimeout(step, count === 0 ? 250 : CHARACTER_DELAY);
       }
     };
 
