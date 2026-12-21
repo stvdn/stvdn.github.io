@@ -1,9 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
 
 const CHARACTER_DELAY = 70;
+const subscribeToNothing = () => () => {};
 
 export function TypingName({ name, onComplete }: { name: string; onComplete: () => void }) {
   const lines = name.split(" ").map((part, index, parts) =>
@@ -11,13 +12,14 @@ export function TypingName({ name, onComplete }: { name: string; onComplete: () 
   );
   const characters = lines.map((line) => Array.from(line));
   const total = characters.reduce((sum, line) => sum + line.length, 0);
-  const [visibleCount, setVisibleCount] = useState(total);
+  const [visibleCount, setVisibleCount] = useState(0);
+  // The server render shows the full name (no-JS, crawlers); the client types it.
+  const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   const reduceMotion = useReducedMotion();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useLayoutEffect(() => {
     if (reduceMotion) {
-      setVisibleCount(total);
       queueMicrotask(onComplete);
       return;
     }
@@ -25,7 +27,6 @@ export function TypingName({ name, onComplete }: { name: string; onComplete: () 
     let count = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let inView = true;
-    setVisibleCount(0);
 
     const step = () => {
       count += 1;
@@ -59,20 +60,22 @@ export function TypingName({ name, onComplete }: { name: string; onComplete: () 
     };
   }, [name, onComplete, reduceMotion, total]);
 
-  let charactersBefore = 0;
-  const activeLine = characters.findIndex((line) => visibleCount <= (charactersBefore += line.length));
+  const shownCount = reduceMotion || !hydrated ? total : visibleCount;
+  const lineStarts = characters.map((_, index) =>
+    characters.slice(0, index).reduce((sum, part) => sum + part.length, 0),
+  );
+  const activeLine = characters.findIndex((line, index) => shownCount <= lineStarts[index] + line.length);
 
   return (
     <h1 ref={headingRef} aria-label={name}>
       {characters.map((line, index) => {
-        const start = characters.slice(0, index).reduce((sum, part) => sum + part.length, 0);
-        const visible = line.slice(0, Math.max(0, visibleCount - start)).join("");
+        const visible = line.slice(0, Math.max(0, shownCount - lineStarts[index])).join("");
         const hasPeriod = index === characters.length - 1 && visible.endsWith(".");
 
         return (
           <span className="header-name-line" key={`${line.join("")}-${index}`} aria-hidden="true">
             <span className="header-name-measure">{line.join("")}</span>
-            <span className={`header-name-live${!reduceMotion && visibleCount < total && activeLine === index ? " is-active" : ""}`}>
+            <span className={`header-name-live${shownCount < total && activeLine === index ? " is-active" : ""}`}>
               {hasPeriod ? visible.slice(0, -1) : visible}
               {hasPeriod && <span className="header-period">.</span>}
             </span>
