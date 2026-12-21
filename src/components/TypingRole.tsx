@@ -1,8 +1,9 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
 
+const subscribeToNothing = () => () => {};
 const TYPE_DELAY = 70;
 const DELETE_DELAY = 40;
 const HOLD_DELAY = 1400;
@@ -18,7 +19,9 @@ export function TypingRole({ roles, active }: { roles: string[]; active: boolean
   // Start empty on the first role to type; the line stays hidden until `active`.
   const [current, setCurrent] = useState({ index: roles.length > 1 ? 1 : 0, count: 0, done: false });
   const reduceMotion = useReducedMotion();
-  const shown = reduceMotion ? { index: 0, count: Array.from(roles[0]).length, done: true } : current;
+  // useReducedMotion is null on the server, so only use it once hydrated to keep the markup matching.
+  const hydrated = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  const shown = reduceMotion && hydrated ?{ index: 0, count: Array.from(roles[0]).length, done: true } : current;
   const roleRef = useRef<HTMLParagraphElement>(null);
   const longestRole = roles.reduce((longest, role) => role.length > longest.length ? role : longest, "");
 
