@@ -1,0 +1,209 @@
+---
+title: "Start small, ready to grow: layered architecture with DDD"
+date: "2026-12-13"
+excerpt: "AI makes writing code faster, but your project still needs room to grow. Layered architecture without and with DDD, explained with a real project."
+tags: ["Architecture", "DDD", "AI", "Rust"]
+draft: true
+---
+
+AI is changing how we write code. A feature that used to take days can now take an afternoon. But someone
+still has to decide where that code goes, and a small project can become a mess just as fast as it can grow.
+
+So I look for an architecture that is simple enough for a small project, and that lets it grow if it needs
+to. One of the simplest is n-layered. I combine it with some ideas from Domain-Driven Design (DDD), and
+that is what I use for my projects that are not just CRUD.
+
+I'll explain layered without DDD, then with DDD, using a real project: [claude-meter](https://github.com/stvdn/claude-meter), a small
+Windows tray app I wrote in Rust that shows how much of your Claude plan you have used. By "grow" I mean
+more features, more integrations, and more people or AI agents touching the code, not just more traffic.
+
+## Layered without DDD
+
+The classic version splits the code by technical role. Each layer depends on the one below it, so
+everything ends up resting on the database:
+
+```text
+Presentation   screens, controllers
+     ↓
+Business       services with the logic
+     ↓
+Persistence    queries, repositories
+     ↓
+Database       the data
+```
+
+It has real advantages. It is easy to learn, almost everyone knows it, and you can start in minutes. If
+your application mostly saves and lists records, you may not need anything else.
+
+The problem appears when there are rules. Imagine claude-meter in this style, with the usage stored in a
+database:
+
+```rust
+// business/usage_service.rs
+fn check_usage(db: &SqliteDb) -> String {
+    let row = db.query("SELECT percent, resets_at FROM usage");
+    if row.percent >= 85.0 {
+        return "Critical".to_string();
+    }
+    "Ok".to_string()
+}
+```
+
+It is short, and it works. But the rule (85% is critical), the SQL, and the text for the user are all in
+the same function. To test the rule you need a database. If the data starts coming from an API, you edit
+the same function that holds your rule. And "business" is such a broad name that everything fits in it.
+
+## Layered with DDD
+
+The layers are still there. What changes is their names, and who depends on whom:
+
+```text
+Presentation   shows and receives
+     ↓
+Application    coordinates the use cases
+     ↓
+Domain         the concepts and the rules
+
+Infrastructure APIs, files, operating system
+     ↑ implements what Application asks for
+```
+
+The domain depends on no other layer. Infrastructure depends on the inner layers, not the other way around.
+
+"Business" is split in two. Application answers "what steps does this take?" and domain answers "what is
+the rule?"
+
+I don't use all of DDD. I take three things:
+
+- A domain that depends on nothing.
+- Names that come from the problem, not from the technology.
+- Interfaces for everything outside.
+
+That last one is also known as *ports and adapters*, and it comes from hexagonal architecture. I leave out
+aggregates, domain events, and bounded contexts until a project needs them.
+
+## What changes between them
+
+- **At the center.** Without DDD, the database. With DDD, the domain.
+- **Where the rules live.** Without DDD, in services, mixed with other things. With DDD, in the domain, on
+  their own.
+- **Testing a rule.** Without DDD, you often need a database or mocks. With DDD, you just call a function.
+- **Changing a provider.** Without DDD, the change can reach the business layer. With DDD, it is a new adapter.
+- **Initial cost.** Without DDD, very low. With DDD, some extra files and interfaces.
+- **Best for.** Without DDD, CRUD. With DDD, projects with real rules.
+
+## A real example: claude-meter
+
+The project did not start like this. At first it was a handful of loose files, and one of them, `app.rs`,
+had 517 lines that mixed the polling loop, the state, the storage, and the interface. It worked, but I
+could not test its behavior without the network or Windows. So I split it into the four layers.
+
+### Domain: the rules
+
+This is the question that matters to the user: at this rate, will I run out before the limit resets? The
+domain answers it without knowing anything about HTTP, JSON, or Windows:
+
+```rust
+// domain/timing.rs
+pub enum Pace {
+    TooEarly,
+    Under { projected: f32 },
+    Ahead { runs_out: DateTime<Utc> },
+    Limited,
+}
+
+impl Window {
+    pub fn timing(&self, now: DateTime<Utc>, length: TimeDelta)
+        -> Option<Timing> { /* only math and rules */ }
+}
+```
+
+The names are the ones I would use to explain the problem to someone: window, limit, pace, runs out.
+
+### Application: the steps
+
+Here is the use case of checking usage: ask for the data on a timer, wait longer after each error, and stop
+when the session expires. It also defines what it needs from outside, as interfaces (in Rust, *traits*).
+Infrastructure implements them:
+
+```rust
+// application/ports.rs
+pub trait SessionStore {
+    fn load(&self) -> Option<String>;
+    fn save(&self, session_key: &str) -> anyhow::Result<()>;
+    fn clear(&self);
+}
+
+// infrastructure/credential_store.rs
+impl SessionStore for CredentialStore {
+    // Windows Credential Manager lives here, and only here
+}
+```
+
+### Presentation and infrastructure: the edges
+
+The tray icon, the floating badge, and the command line are presentation. The claude.ai client, the
+settings file, and the Windows registry are infrastructure. They don't know each other. Only `main.rs` sees
+everything and connects the pieces:
+
+```rust
+// main.rs
+tray::run(tray::Deps {
+    source: Box::new(ClaudeApi::new()),
+    sessions: Box::new(CredentialStore),
+    settings: Box::new(SettingsFile::standard()),
+    autostart: Box::new(RegistryAutostart),
+    webview_profile: webview_profile(),
+});
+```
+
+## Did it help it grow?
+
+The best test came later, when I added the pace calculation and a new panel with more detail. It was the
+largest feature since the split, and it only touched **domain** and **presentation**. Application and
+infrastructure did not change by a single line.
+
+The same applies to what could come next. Supporting another operating system would mean new adapters and a
+new interface, but the rules about limits and pace would stay as they are.
+
+## Why this matters more with AI
+
+An AI agent writes code quickly, but it doesn't always respect boundaries that only exist in your head. If
+the easiest way to finish a task is calling the API from the domain, it may do exactly that. So I wrote the
+architecture down as a test:
+
+```rust
+// tests/architecture.rs
+// (layer, other layers it must not reference)
+const LAYER_RULES: &[(&str, &[&str])] = &[
+    ("domain", &["application", "infrastructure", "presentation"]),
+    ("application", &["infrastructure", "presentation"]),
+    ("infrastructure", &["presentation"]),
+    ("presentation", &["infrastructure"]),
+];
+```
+
+If someone, human or AI, imports infrastructure from the domain, the test fails. Layers also help in
+another way: I can ask for a change in one layer, give the agent less context, and review a smaller diff.
+
+## When I don't use it
+
+If the application is a CRUD, I don't. With no rules to protect, the domain ends up as empty classes and
+the interfaces are just paperwork. Plain layers, or what your framework already gives you, is enough.
+
+<Callout>
+  My question is simple: are there rules here that I would want to test without a database? If so, I use DDD.
+</Callout>
+
+## How to start small
+
+1. Create four folders: presentation, application, domain, and infrastructure. It can all be one project
+   and one deployment.
+2. Write the main rule in the domain, with tests, before you choose a database.
+3. Add an interface only for what is truly outside: network, disk, operating system.
+4. Connect everything in one place.
+5. Add a test that protects the boundaries.
+
+You don't need microservices to be ready to grow. You need to know where things go. Code is getting cheaper
+to write, but a good structure is what lets you keep changing it. You can see all of this in the
+[claude-meter repository](https://github.com/stvdn/claude-meter).
