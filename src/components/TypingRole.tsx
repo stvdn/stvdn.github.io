@@ -3,68 +3,81 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "motion/react";
 
+const TYPE_DELAY = 70;
+const DELETE_DELAY = 40;
+const HOLD_DELAY = 1400;
+const NEXT_ROLE_DELAY = 300;
+const START_DELAY = 400;
+
+/**
+ * Types each alternative role once, then settles on the main role (roles[0]).
+ * The sequence plays a single time; once it has settled it never restarts.
+ */
 export function TypingRole({ roles, active }: { roles: string[]; active: boolean }) {
-  const characters = roles.map((role) => Array.from(role));
-  const [current, setCurrent] = useState({ index: 0, count: characters[0].length });
+  const rolesKey = roles.join("\n");
+  const [current, setCurrent] = useState({ index: 0, count: Array.from(roles[0]).length, done: true });
   const reduceMotion = useReducedMotion();
   const roleRef = useRef<HTMLParagraphElement>(null);
   const longestRole = roles.reduce((longest, role) => role.length > longest.length ? role : longest, "");
 
   useLayoutEffect(() => {
+    const characters = rolesKey.split("\n").map((role) => Array.from(role));
+    const settled = { index: 0, count: characters[0].length, done: true };
+
     if (!active) return;
 
     if (reduceMotion) {
-      setCurrent({ index: 0, count: characters[0].length });
+      setCurrent(settled);
       return;
     }
 
-    let index = 0;
+    // Alternatives first, main role last, so the sequence ends on it.
+    const order = [...characters.keys()].slice(1).concat(0);
+    let position = 0;
     let count = 0;
     let typing = true;
-    let firstPass = true;
+    let done = false;
     let inView = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const pause = () => {
-      clearTimeout(timer);
-      index = 0;
-      count = 0;
-      typing = true;
-      firstPass = true;
-      setCurrent({ index, count });
-    };
-
     const step = () => {
+      const index = order[position];
       if (typing) {
         count += 1;
-        setCurrent({ index, count });
-        if (count === characters[index].length) {
-          typing = false;
-          firstPass = false;
-          timer = setTimeout(step, 2300);
+        if (count < characters[index].length) {
+          setCurrent({ index, count, done: false });
+          timer = setTimeout(step, TYPE_DELAY);
+        } else if (position === order.length - 1) {
+          done = true;
+          setCurrent(settled);
         } else {
-          timer = setTimeout(step, firstPass ? 125 : 90);
+          setCurrent({ index, count, done: false });
+          typing = false;
+          timer = setTimeout(step, HOLD_DELAY);
         }
       } else {
         count -= 1;
-        if (count === 0) {
-          index = (index + 1) % characters.length;
-          typing = true;
-          setCurrent({ index, count: 0 });
-          timer = setTimeout(step, 350);
+        if (count > 0) {
+          setCurrent({ index, count, done: false });
+          timer = setTimeout(step, DELETE_DELAY);
         } else {
-          setCurrent({ index, count });
-          timer = setTimeout(step, 60);
+          position += 1;
+          typing = true;
+          setCurrent({ index: order[position], count: 0, done: false });
+          timer = setTimeout(step, NEXT_ROLE_DELAY);
         }
       }
     };
 
     const updateActivity = () => {
-      pause();
+      clearTimeout(timer);
+      if (done) return;
       if (inView && document.visibilityState === "visible") {
-        timer = setTimeout(step, 500);
+        timer = setTimeout(step, count === 0 && position === 0 ? START_DELAY : TYPE_DELAY);
       }
     };
+
+    setCurrent({ index: order[0], count: 0, done: false });
 
     const observer = new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
@@ -79,7 +92,7 @@ export function TypingRole({ roles, active }: { roles: string[]; active: boolean
       observer.disconnect();
       document.removeEventListener("visibilitychange", updateActivity);
     };
-  }, [active, roles, reduceMotion]);
+  }, [active, rolesKey, reduceMotion]);
 
   return (
     <p className="header-role" data-visible={active} ref={roleRef}>
@@ -87,8 +100,8 @@ export function TypingRole({ roles, active }: { roles: string[]; active: boolean
       <span className="header-role-rule" aria-hidden="true" />
       <span className="header-role-copy" aria-hidden="true">
         <span className="header-role-measure">{longestRole}</span>
-        <span className={`header-role-live${reduceMotion ? "" : " is-active"}`}>
-          {characters[current.index].slice(0, current.count).join("")}
+        <span className={`header-role-live${current.done ? "" : " is-active"}`}>
+          {Array.from(roles[current.index]).slice(0, current.count).join("")}
         </span>
       </span>
     </p>
