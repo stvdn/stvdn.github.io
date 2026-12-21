@@ -41,7 +41,6 @@ export default async function BlogPage({ params }: PageProps) {
         locale={typedLocale}
         dictionary={dictionary}
         navLink={{ href: `/${typedLocale}`, label: dictionary.nav.about }}
-        showLanguageSwitcher={false}
         showIntro={false}
       />
 

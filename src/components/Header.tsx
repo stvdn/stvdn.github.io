@@ -14,10 +14,11 @@ interface HeaderProps {
   navLink: { href: string; label: string };
   sectionLinks?: { href: string; label: string }[];
   showLanguageSwitcher?: boolean;
+  languageHrefs?: Partial<Record<Locale, string>>;
   showIntro?: boolean;
 }
 
-export function Header({ name, role, roleAlternatives, locale, dictionary, navLink, sectionLinks = [], showLanguageSwitcher = true, showIntro = true }: HeaderProps) {
+export function Header({ name, role, roleAlternatives, locale, dictionary, navLink, sectionLinks = [], showLanguageSwitcher = true, languageHrefs, showIntro = true }: HeaderProps) {
   return (
     <header className={showIntro ? "site-header" : "site-header site-header-compact"}>
       <MouseFollower>
@@ -34,7 +35,7 @@ export function Header({ name, role, roleAlternatives, locale, dictionary, navLi
             <Link href={navLink.href} className="header-nav-link">
               {navLink.label}
             </Link>
-            {showLanguageSwitcher && <LanguageSwitcher current={locale} dictionary={dictionary} />}
+            {showLanguageSwitcher && <LanguageSwitcher current={locale} dictionary={dictionary} hrefs={languageHrefs} />}
           </nav>
         </div>
         {showIntro && (
