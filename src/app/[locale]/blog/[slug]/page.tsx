@@ -59,6 +59,10 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   const dictionary = getDictionary(typedLocale);
   const portfolio = getPortfolioData(typedLocale);
+  // Translations share a slug; a post missing in a locale falls back to that locale's blog index.
+  const languageHrefs = Object.fromEntries(
+    locales.map((l) => [l, getPost(l, slug) ? `/${l}/blog/${slug}` : `/${l}/blog`]),
+  );
 
   return (
     <>
@@ -69,7 +73,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         locale={typedLocale}
         dictionary={dictionary}
         navLink={{ href: `/${typedLocale}`, label: dictionary.nav.about }}
-        showLanguageSwitcher={false}
+        languageHrefs={languageHrefs}
         showIntro={false}
       />
 

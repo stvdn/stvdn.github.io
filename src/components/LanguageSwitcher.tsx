@@ -19,17 +19,21 @@ function getAlternatePath(pathname: string, target: Locale): string {
 export function LanguageSwitcher({
   current,
   dictionary,
+  hrefs = {},
 }: {
   current: Locale;
   dictionary: Dictionary;
+  /** Per-locale targets for pages whose translation lives at a different path. */
+  hrefs?: Partial<Record<Locale, string>>;
 }) {
   const pathname = usePathname();
+  const hrefFor = (target: Locale) => hrefs[target] ?? getAlternatePath(pathname, target);
 
   return (
     <div className="flex items-center gap-2 border-l border-divider pl-4" aria-label="Language">
       <Globe size={15} strokeWidth={1.7} className="shrink-0 text-gray-400" aria-hidden="true" />
       <Link
-        href={getAlternatePath(pathname, "en")}
+        href={hrefFor("en")}
         aria-label="Switch to English"
         aria-current={current === "en" ? "page" : undefined}
         className={`text-xs font-medium transition-colors ${
@@ -41,7 +45,7 @@ export function LanguageSwitcher({
         {dictionary.language.en}
       </Link>
       <Link
-        href={getAlternatePath(pathname, "es")}
+        href={hrefFor("es")}
         aria-label="Switch to Spanish"
         aria-current={current === "es" ? "page" : undefined}
         className={`text-xs font-medium transition-colors ${
