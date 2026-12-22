@@ -86,7 +86,7 @@ Two-column rows pair the title and metadata with descriptions. Thin top borders 
 
 ### Contact Controls
 
-Contact rows use full-width fine borders and spacious targets. The modal uses dark fields, white text, and a white primary submit button.
+Contact rows use full-width fine borders and spacious targets; the whole row is the link. On the portfolio they lead the sidebar list: the first row opens the contact form in white semibold type, and link rows show the destination handle in Quiet Copy with the same up-right arrow as project links. Phone and email are not listed; the form sends email. The modal uses dark fields, white text, and a white primary submit button.
 
 ### Star Pointer
 
