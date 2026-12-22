@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { MouseFollower } from "./MouseFollower";
-import { ContactModal } from "./ContactModal";
+import { ContactButton } from "./ContactButton";
 import type { ContactModalStrings } from "@/i18n/dictionaries";
 
 interface FooterProps {
@@ -13,32 +12,17 @@ interface FooterProps {
 }
 
 export function Footer({ label, mailtoHref, contactApiUrl, strings }: FooterProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const useModal = Boolean(contactApiUrl);
-
-  const linkClass = "footer-contact-link";
-
   return (
     <MouseFollower>
       <footer className="site-footer">
-        {useModal ? (
-          <button type="button" onClick={() => setIsOpen(true)} className={linkClass}>
-            {label}
-          </button>
-        ) : (
-          <a href={mailtoHref} className={linkClass}>
-            {label}
-          </a>
-        )}
-      </footer>
-      {useModal && (
-        <ContactModal
-          open={isOpen}
-          onClose={() => setIsOpen(false)}
-          apiUrl={contactApiUrl!}
+        <ContactButton
+          label={label}
+          mailtoHref={mailtoHref}
+          contactApiUrl={contactApiUrl}
           strings={strings}
+          className="footer-contact-link"
         />
-      )}
+      </footer>
     </MouseFollower>
   );
 }
