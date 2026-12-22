@@ -6,7 +6,6 @@ import { Sidebar } from "@/components/Sidebar";
 import { SectionHeading } from "@/components/SectionHeading";
 import { JobEntry } from "@/components/JobEntry";
 import { ProjectEntry } from "@/components/ProjectEntry";
-import { Footer } from "@/components/Footer";
 import { TechStackList } from "@/components/TechStackList";
 import { techStack } from "@/data/tech-stack";
 
@@ -42,7 +41,15 @@ export default async function HomePage({ params }: PageProps) {
       />
 
       <div className="portfolio-grid">
-        <Sidebar portfolio={portfolio} />
+        <Sidebar
+          portfolio={portfolio}
+          contact={{
+            label: dictionary.footer.contact,
+            mailtoHref: `mailto:${portfolio.email}`,
+            contactApiUrl: process.env.NEXT_PUBLIC_CONTACT_API_URL,
+            strings: dictionary.contact,
+          }}
+        />
         <main className="portfolio-main">
           <section id="projects" className="portfolio-section scroll-mt-8">
             <SectionHeading>{dictionary.sections.projects}</SectionHeading>
@@ -112,13 +119,6 @@ export default async function HomePage({ params }: PageProps) {
           </div>
         </main>
       </div>
-
-      <Footer
-        label={dictionary.footer.contact}
-        mailtoHref={portfolio.contactLinks.find((c) => c.href.startsWith("mailto:"))?.href ?? "#"}
-        contactApiUrl={process.env.NEXT_PUBLIC_CONTACT_API_URL}
-        strings={dictionary.contact}
-      />
     </>
   );
 }

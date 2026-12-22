@@ -6,11 +6,10 @@ export const portfolioEn: PortfolioData = {
   roleAlternatives: ["Master’s Systems Architecture", "Technology enthusiast"],
   bio:
     "Software engineer with 5+ years of experience in enterprise automation, backend integrations, and full-stack development. I build reliable workflows and APIs with Python, PowerShell, and SQL Server, and develop web products with TypeScript, Next.js, and React.",
+  email: "stevendanny2000@gmail.com",
   contactLinks: [
-    { label: "stevendanny2000@gmail.com", href: "mailto:stevendanny2000@gmail.com", copyValue: "stevendanny2000@gmail.com" },
-    { label: "+593 958836085", href: "tel:+593958836085", copyValue: "+593958836085" },
-    { label: "LinkedIn", href: "https://www.linkedin.com/in/stevendanny/", copyValue: "https://www.linkedin.com/in/stevendanny/" },
-    { label: "GitHub", href: "https://github.com/stvdn", copyValue: "https://github.com/stvdn" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/stevendanny/", handle: "in/stevendanny" },
+    { label: "GitHub", href: "https://github.com/stvdn", handle: "@stvdn" },
   ],
   experience: [
     {

@@ -1,7 +1,8 @@
 export interface ContactLink {
   label: string;
   href: string;
-  copyValue?: string;
+  /** Short public handle shown beside the label, e.g. "@stvdn". */
+  handle?: string;
 }
 
 export interface JobEntry {
@@ -44,6 +45,8 @@ export interface PortfolioData {
   role: string;
   roleAlternatives: [string, string];
   bio: string;
+  /** Used for the contact form's mailto fallback; not listed on the page. */
+  email: string;
   contactLinks: ContactLink[];
   experience: JobEntry[];
   skills: SkillCategory[];
