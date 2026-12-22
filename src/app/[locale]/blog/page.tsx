@@ -1,14 +1,18 @@
-import { blogPosts } from "@/data/blog";
+import type { Metadata } from "next";
+import { getPosts } from "@/lib/posts";
 import { getDictionary } from "@/i18n/dictionaries";
 import { getPortfolioData } from "@/data/portfolio";
 import { isLocale, type Locale } from "@/i18n/config";
 import { Header } from "@/components/Header";
-import { BlogSidebar } from "@/components/BlogSidebar";
-import { SectionHeading } from "@/components/SectionHeading";
+import { Sidebar } from "@/components/Sidebar";
 import { BlogCard } from "@/components/BlogCard";
 import { Footer } from "@/components/Footer";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { MouseFollower } from "@/components/MouseFollower";
+
+export const metadata: Metadata = {
+  alternates: { languages: { en: "/en/blog", es: "/es/blog" } },
+};
 
 export function generateStaticParams() {
   return [{ locale: "en" }, { locale: "es" }];
@@ -26,6 +30,7 @@ export default async function BlogPage({ params }: PageProps) {
   const typedLocale: Locale = locale;
   const dictionary = getDictionary(typedLocale);
   const portfolio = getPortfolioData(typedLocale);
+  const posts = getPosts(typedLocale);
 
   return (
     <>
@@ -36,19 +41,18 @@ export default async function BlogPage({ params }: PageProps) {
         locale={typedLocale}
         dictionary={dictionary}
         navLink={{ href: `/${typedLocale}`, label: dictionary.nav.about }}
-        showLanguageSwitcher={false}
+        showIntro={false}
       />
 
-      <div className="grid grid-cols-1 gap-12 md:grid-cols-[30%_1fr]">
-        <BlogSidebar portfolio={portfolio} />
+      <div className="portfolio-grid blog-grid">
         <MouseFollower>
           <main className="space-y-16">
             <ScrollReveal>
               <section>
-                <SectionHeading>{dictionary.blog.title}</SectionHeading>
+                <h1 className="section-heading">{dictionary.blog.title}</h1>
                 <div>
-                  {blogPosts.length > 0 ? (
-                    blogPosts.map((post) => (
+                  {posts.length > 0 ? (
+                    posts.map((post) => (
                       <BlogCard
                         key={post.slug}
                         post={post}
@@ -72,6 +76,7 @@ export default async function BlogPage({ params }: PageProps) {
             <hr className="border-t border-gray-700" />
           </main>
         </MouseFollower>
+        <Sidebar portfolio={portfolio} />
       </div>
 
       <Footer

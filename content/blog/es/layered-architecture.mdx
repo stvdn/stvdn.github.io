@@ -1,0 +1,213 @@
+---
+title: "Empezar pequeño y poder crecer: arquitectura en capas con DDD"
+date: "2026-12-13"
+excerpt: "Con la IA escribimos código más rápido, pero el proyecto tiene que poder crecer. Arquitectura en capas sin DDD y con DDD, explicada con un proyecto real."
+tags: ["Arquitectura", "DDD", "IA", "Rust"]
+draft: true
+---
+
+La IA está cambiando la forma en que escribimos código. Una funcionalidad que antes tomaba días ahora puede
+tomar una tarde. Pero alguien todavía tiene que decidir dónde va ese código, y un proyecto pequeño puede
+volverse un desorden tan rápido como puede crecer.
+
+Por eso busco una arquitectura simple para un proyecto pequeño, pero que le permita crecer en caso de
+necesitarlo. Una de las más simples es n-layered, la arquitectura en capas. Yo la combino con algunos
+aspectos de Domain-Driven Design (DDD), y es la que uso en mis proyectos que no son tipo CRUD.
+
+Voy a explicar las capas sin DDD y luego con DDD, usando un proyecto real: [claude-meter](https://github.com/stvdn/claude-meter), una
+pequeña aplicación para la bandeja de Windows que escribí en Rust y que muestra cuánto has usado de tu plan
+de Claude. Cuando digo "crecer" me refiero a más funcionalidades, más integraciones y más personas o agentes
+de IA tocando el código, no solo a más tráfico.
+
+## Capas sin DDD
+
+La versión clásica divide el código por rol técnico. Cada capa depende de la que tiene debajo, así que todo
+termina apoyado en la base de datos:
+
+```text
+Presentación   pantallas, controladores
+     ↓
+Negocio        servicios con la lógica
+     ↓
+Persistencia   consultas, repositorios
+     ↓
+Base de datos  los datos
+```
+
+Tiene ventajas reales. Es fácil de aprender, casi todo el mundo la conoce y puedes empezar en minutos. Si tu
+aplicación sobre todo guarda y lista registros, quizá no necesites nada más.
+
+El problema aparece cuando hay reglas. Imagina claude-meter con este estilo, guardando el uso en una base de
+datos:
+
+```rust
+// business/usage_service.rs
+fn check_usage(db: &SqliteDb) -> String {
+    let row = db.query("SELECT percent, resets_at FROM usage");
+    if row.percent >= 85.0 {
+        return "Critical".to_string();
+    }
+    "Ok".to_string()
+}
+```
+
+Es corto y funciona. Pero la regla (85% es crítico), el SQL y el texto para el usuario están en la misma
+función. Para probar la regla necesitas una base de datos. Si los datos empiezan a venir de una API, tienes
+que editar la misma función que contiene tu regla. Y "negocio" es un nombre tan amplio que ahí cabe todo.
+
+## Capas con DDD
+
+Las capas siguen ahí. Lo que cambia son los nombres y quién depende de quién:
+
+```text
+Presentación    muestra y recibe
+     ↓
+Aplicación      coordina los casos de uso
+     ↓
+Dominio         los conceptos y las reglas
+
+Infraestructura APIs, archivos, sistema operativo
+     ↑ implementa lo que Aplicación pide
+```
+
+El dominio no depende de ninguna otra capa. La infraestructura depende de las capas internas, y no al revés.
+
+"Negocio" se divide en dos. Aplicación responde "¿qué pasos hay que seguir?" y dominio responde "¿cuál es la
+regla?".
+
+No uso todo DDD. Tomo tres cosas:
+
+- Un dominio que no depende de nada.
+- Nombres que vienen del problema, no de la tecnología.
+- Interfaces para todo lo que está afuera.
+
+Esto último también se conoce como *puertos y adaptadores*, y viene de la arquitectura hexagonal. Dejo fuera
+los agregados, los eventos de dominio y los *bounded contexts* hasta que un proyecto los necesite.
+
+## Qué cambia entre una y otra
+
+- **En el centro.** Sin DDD, la base de datos. Con DDD, el dominio.
+- **Dónde viven las reglas.** Sin DDD, en servicios, mezcladas con otras cosas. Con DDD, en el dominio, por
+  su cuenta.
+- **Probar una regla.** Sin DDD, suele hacer falta una base de datos o mocks. Con DDD, basta con llamar una
+  función.
+- **Cambiar un proveedor.** Sin DDD, el cambio puede llegar a la capa de negocio. Con DDD, es un adaptador nuevo.
+- **Costo inicial.** Sin DDD, muy bajo. Con DDD, algunos archivos e interfaces más.
+- **Ideal para.** Sin DDD, CRUD. Con DDD, proyectos con reglas reales.
+
+## Un ejemplo real: claude-meter
+
+El proyecto no empezó así. Al principio eran unos cuantos archivos sueltos, y uno de ellos, `app.rs`, tenía
+517 líneas que mezclaban el ciclo de consultas, el estado, el almacenamiento y la interfaz. Funcionaba, pero
+no podía probar su comportamiento sin la red o sin Windows. Entonces lo dividí en las cuatro capas.
+
+### Dominio: las reglas
+
+Esta es la pregunta que le importa al usuario: a este ritmo, ¿se me acaba antes de que el límite se reinicie?
+El dominio la responde sin saber nada de HTTP, JSON o Windows:
+
+```rust
+// domain/timing.rs
+pub enum Pace {
+    TooEarly,
+    Under { projected: f32 },
+    Ahead { runs_out: DateTime<Utc> },
+    Limited,
+}
+
+impl Window {
+    pub fn timing(&self, now: DateTime<Utc>, length: TimeDelta)
+        -> Option<Timing> { /* only math and rules */ }
+}
+```
+
+Los nombres son los que usaría para explicarle el problema a alguien: ventana, límite, ritmo, se acaba.
+
+### Aplicación: los pasos
+
+Aquí está el caso de uso de consultar el uso: pedir los datos cada cierto tiempo, esperar más después de cada
+error y detenerse cuando la sesión expira. También define lo que necesita de afuera, como interfaces (en
+Rust, *traits*). La infraestructura las implementa:
+
+```rust
+// application/ports.rs
+pub trait SessionStore {
+    fn load(&self) -> Option<String>;
+    fn save(&self, session_key: &str) -> anyhow::Result<()>;
+    fn clear(&self);
+}
+
+// infrastructure/credential_store.rs
+impl SessionStore for CredentialStore {
+    // Windows Credential Manager lives here, and only here
+}
+```
+
+### Presentación e infraestructura: los bordes
+
+El ícono de la bandeja, el indicador flotante y la línea de comandos son presentación. El cliente de
+claude.ai, el archivo de configuración y el registro de Windows son infraestructura. No se conocen entre sí.
+Solo `main.rs` lo ve todo y conecta las piezas:
+
+```rust
+// main.rs
+tray::run(tray::Deps {
+    source: Box::new(ClaudeApi::new()),
+    sessions: Box::new(CredentialStore),
+    settings: Box::new(SettingsFile::standard()),
+    autostart: Box::new(RegistryAutostart),
+    webview_profile: webview_profile(),
+});
+```
+
+## ¿Le ayudó a crecer?
+
+La mejor prueba llegó después, cuando agregué el cálculo del ritmo de uso y un panel nuevo con más detalle.
+Fue la funcionalidad más grande desde la división, y solo tocó **dominio** y **presentación**. Aplicación e
+infraestructura no cambiaron ni una línea.
+
+Lo mismo aplica a lo que podría venir. Soportar otro sistema operativo implicaría adaptadores nuevos y otra
+interfaz, pero las reglas sobre los límites y el ritmo se quedarían como están.
+
+## Por qué esto importa más con la IA
+
+Un agente de IA escribe código rápido, pero no siempre respeta límites que solo existen en tu cabeza. Si la
+forma más fácil de terminar una tarea es llamar a la API desde el dominio, puede que haga exactamente eso.
+Por eso escribí la arquitectura como una prueba:
+
+```rust
+// tests/architecture.rs
+// (layer, other layers it must not reference)
+const LAYER_RULES: &[(&str, &[&str])] = &[
+    ("domain", &["application", "infrastructure", "presentation"]),
+    ("application", &["infrastructure", "presentation"]),
+    ("infrastructure", &["presentation"]),
+    ("presentation", &["infrastructure"]),
+];
+```
+
+Si alguien, humano o IA, importa infraestructura desde el dominio, la prueba falla. Las capas ayudan también
+de otra forma: puedo pedir un cambio en una sola capa, darle menos contexto al agente y revisar un diff más
+pequeño.
+
+## Cuándo no la uso
+
+Si la aplicación es un CRUD, no la uso. Sin reglas que proteger, el dominio termina siendo clases vacías y
+las interfaces son puro trámite. Bastan las capas simples, o lo que ya te da tu framework.
+
+<Callout>
+  Mi pregunta es simple: ¿hay reglas aquí que quisiera probar sin una base de datos? Si las hay, uso DDD.
+</Callout>
+
+## Cómo empezar en pequeño
+
+1. Crea cuatro carpetas: presentación, aplicación, dominio e infraestructura. Todo puede ser un solo proyecto
+   y un solo despliegue.
+2. Escribe la regla principal en el dominio, con pruebas, antes de elegir una base de datos.
+3. Agrega una interfaz solo para lo que realmente está afuera: red, disco, sistema operativo.
+4. Conecta todo en un solo lugar.
+5. Agrega una prueba que proteja los límites.
+
+No necesitas microservicios para estar listo para crecer. Necesitas saber dónde va cada cosa. Escribir código
+es cada vez más barato, pero una buena estructura es lo que te permite seguir cambiándolo. Puedes ver todo
+esto en el [repositorio de claude-meter](https://github.com/stvdn/claude-meter).

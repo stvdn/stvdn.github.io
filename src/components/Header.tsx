@@ -14,11 +14,13 @@ interface HeaderProps {
   navLink: { href: string; label: string };
   sectionLinks?: { href: string; label: string }[];
   showLanguageSwitcher?: boolean;
+  languageHrefs?: Partial<Record<Locale, string>>;
+  showIntro?: boolean;
 }
 
-export function Header({ name, role, roleAlternatives, locale, dictionary, navLink, sectionLinks = [], showLanguageSwitcher = true }: HeaderProps) {
+export function Header({ name, role, roleAlternatives, locale, dictionary, navLink, sectionLinks = [], showLanguageSwitcher = true, languageHrefs, showIntro = true }: HeaderProps) {
   return (
-    <header className="site-header">
+    <header className={showIntro ? "site-header" : "site-header site-header-compact"}>
       <MouseFollower>
         <div className="header-nav-row">
           <Link href={`/${locale}`} className="header-wordmark" aria-label={`${name} — home`}>
@@ -33,25 +35,27 @@ export function Header({ name, role, roleAlternatives, locale, dictionary, navLi
             <Link href={navLink.href} className="header-nav-link">
               {navLink.label}
             </Link>
-            {showLanguageSwitcher && <LanguageSwitcher current={locale} dictionary={dictionary} />}
+            {showLanguageSwitcher && <LanguageSwitcher current={locale} dictionary={dictionary} hrefs={languageHrefs} />}
           </nav>
         </div>
-        <div className="header-intro">
-          <HeaderIntroCopy name={name} roles={[role, ...roleAlternatives]} />
-          <div className="header-workstation" aria-hidden="true">
-            <svg viewBox="0 0 320 320" fill="none">
-              <rect className="header-workstation-frame" x="31" y="35" width="258" height="183" rx="3" />
-              <path className="header-workstation-frame" d="M31 62h258M31 198h258M143 218v28m34-28v28m-62 1h90" />
-              <circle className="header-workstation-detail" cx="45" cy="49" r="2" />
-              <circle className="header-workstation-detail" cx="56" cy="49" r="2" />
-              <circle className="header-workstation-detail" cx="67" cy="49" r="2" />
-              <path className="header-workstation-code" d="m62 94 9 8-9 8m19 0h18" />
-              <path className="header-workstation-detail" d="M62 130h61m10 0h31M62 150h25m10 0h89M62 170h48m10 0h28" />
-              <path className="header-workstation-frame" d="M47 263h226l17 29H30l17-29Z" />
-              <path className="header-workstation-detail" d="M51 273h218M43 283h234m-207-20-4 29m43-29-2 29m43-29v29m44-29 2 29m41-29 5 29" />
-            </svg>
+        {showIntro && (
+          <div className="header-intro">
+            <HeaderIntroCopy name={name} roles={[role, ...roleAlternatives]} />
+            <div className="header-workstation" aria-hidden="true">
+              <svg viewBox="0 0 320 320" fill="none">
+                <rect className="header-workstation-frame" x="31" y="35" width="258" height="183" rx="3" />
+                <path className="header-workstation-frame" d="M31 62h258M31 198h258M143 218v28m34-28v28m-62 1h90" />
+                <circle className="header-workstation-detail" cx="45" cy="49" r="2" />
+                <circle className="header-workstation-detail" cx="56" cy="49" r="2" />
+                <circle className="header-workstation-detail" cx="67" cy="49" r="2" />
+                <path className="header-workstation-code" d="m62 94 9 8-9 8m19 0h18" />
+                <path className="header-workstation-detail" d="M62 130h61m10 0h31M62 150h25m10 0h89M62 170h48m10 0h28" />
+                <path className="header-workstation-frame" d="M47 263h226l17 29H30l17-29Z" />
+                <path className="header-workstation-detail" d="M51 273h218M43 283h234m-207-20-4 29m43-29-2 29m43-29v29m44-29 2 29m41-29 5 29" />
+              </svg>
+            </div>
           </div>
-        </div>
+        )}
       </MouseFollower>
     </header>
   );
